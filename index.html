@@ -46,6 +46,9 @@ h2{margin:0;font-size:22px;letter-spacing:-.4px}
 .streak i{aspect-ratio:1;border-radius:7px;background:var(--sunken);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}.streak i.on{background:var(--sunken);background:color-mix(in srgb,var(--warn) 25%,var(--surface))}
 .week{display:flex;align-items:flex-end;gap:6px;height:90px}.icon:disabled{opacity:.4;cursor:default}.btn.danger{background:var(--danger);color:var(--on-accent)}.week button[aria-pressed=true]{background:var(--sunken);color:var(--text);font-weight:700}.week div,.week button{flex:1;background:none;border:0;padding:0;cursor:pointer;border-radius:8px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--muted)}
 .week span{width:100%;background:var(--accent);border-radius:6px 6px 0 0;min-height:2px}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}.stack>*{min-width:0}
+.emojis{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}.emojis button{font-size:20px;background:var(--sunken);border:2px solid transparent;border-radius:10px;min-height:40px;cursor:pointer}.emojis button[aria-pressed=true]{border-color:var(--accent)}
+dialog{max-height:88vh;overflow:auto}
 dialog{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);width:min(440px,92vw);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .empty{text-align:center;color:var(--muted);padding:14px}
@@ -71,7 +74,7 @@ footer{text-align:center;margin-top:8px}footer button{background:none;border:0;c
  <div class="row sb"><button class="btn sec" data-a="close">Close</button><button class="btn" data-a="apply">Apply plan</button></div>
 </div></dialog>
 <dialog id="rdlg"><div class="stack"><h2>Reset all data?</h2><div class="mut">This deletes every spend, task, goal and your income on this device. It cannot be undone.</div><div class="row sb"><button class="btn sec" data-a="rclose">Cancel</button><button class="btn danger" data-a="rok">Yes, reset</button></div></div></dialog>
-<dialog id="cdlg"><div class="stack"><h2 id="ct">New category</h2><div><label class="lbl" for="cn">Category name</label><input type="text" id="cn" maxlength="24" placeholder="e.g. Groceries"></div><div id="cerr" class="neg mut" role="alert"></div><div class="row sb"><button class="btn sec" data-a="cclose">Cancel</button><button class="btn" data-a="csave">Save</button></div></div></dialog>
+<dialog id="cdlg"><div class="stack"><h2 id="ct">New category</h2><div><label class="lbl" for="cn">Category name</label><input type="text" id="cn" maxlength="24" placeholder="e.g. Groceries"></div><div><div class="lbl">Emoji</div><div class="emojis" id="cem"></div></div><input type="text" id="ci" maxlength="8" placeholder="Or type your own emoji" aria-label="Custom emoji"><div id="cerr" class="neg mut" role="alert"></div><div class="row sb"><button class="btn sec" data-a="cclose">Cancel</button><button class="btn" data-a="csave">Save</button></div></div></dialog>
 <script>
 const K="paisaplan.v1",$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -92,7 +95,7 @@ let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.spends)S=seed();
 if(!S.cats)S.cats=defCats();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-let tab="daily",mo=0,wo=0,wd=null,catFromLog=false,lastCat="",note="",editCat=null;
+let tab="daily",mo=0,wo=0,wd=null,catFromLog=false,lastCat="",note="",editCat=null,pickIc="";
 const f=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n||0);
 const sum=a=>a.reduce((s,x)=>s+x.amt,0);
 const spent=a=>sum(a.filter(x=>x.cat!=="savings"));
@@ -144,6 +147,9 @@ const ICONS=["🛒","🍽️","🚌","💊","📱","🎓","🎁","👕","⚡","�
 const KW=[[/food|eat|meal|lunch|dinner|restaurant|snack/,"🍽️"],[/travel|transport|fuel|petrol|bus|cab|auto|metro/,"🚌"],[/grocer|vegetable|fruit/,"🛒"],[/health|medic|doctor|pharm/,"💊"],[/phone|recharge|mobile|internet|wifi/,"📱"],[/school|study|course|book|edu/,"🎓"],[/gift|donat/,"🎁"],[/cloth|shop|fashion/,"👕"],[/electric|water|gas|utilit/,"⚡"],[/coffee|tea|cafe/,"☕"],[/gym|fitness|sport/,"🏋️"],[/movie|fun|game|enter/,"🎬"],[/rent|home|house/,"🏠"],[/bill|emi|loan/,"🧾"],[/pet/,"🐾"]];
 function pickIcon(n){const l=n.toLowerCase(),k=KW.find(x=>x[0].test(l));return k?k[1]:ICONS[S.cats.length%ICONS.length]}
 function cname(id){const c=S.cats.find(x=>x.id===id);return c?c.icon+" "+esc(c.name):id==="savings"?"💰 Savings":"Other"}
+const EMO=["🏠","🍽️","🛒","🚌","💊","📱","🎓","🎁","👕","⚡","🐾","☕","🏋️","🎬","🧾","💼","✈️","🎮","🧴","🚗","🏥","📚","💡","🎉"];
+function cemo(){$("cem").innerHTML=EMO.map(e=>`<button type="button" data-a="cemoji" data-v="${e}" aria-pressed="${e===pickIc}" aria-label="Emoji ${e}">${e}</button>`).join("")}
+function glyph(v){v=v.trim();if(!v)return"";return window.Intl&&Intl.Segmenter?[...new Intl.Segmenter().segment(v)][0].segment:v.slice(0,2)}
 function catOpts(){return S.cats.map(c=>`<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`).join("")+'<option value="__new">＋ Add new category…</option>'}
 function render(){document.documentElement.dataset.theme=S.theme||"";
  $("tabs").innerHTML=TABS.map(([k,l])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join("");
@@ -168,10 +174,11 @@ const A={
  gdel(b){S.goals=S.goals.filter(x=>x.id!==b.dataset.id);save();render()},
  gnew(){const n=$("gn").value.trim(),t=num("gt"),by=$("gb").value.trim();if(n&&t){S.goals.push({id:uid(),name:n,target:t,saved:0,by:/^\d{4}-\d{2}$/.test(by)?by:"open"});save();render()}},
  settings(){tab="settings";render()},
- catadd(){catFromLog=false;editCat=null;$("ct").textContent="New category";$("cn").value="";$("cerr").textContent="";$("cdlg").showModal();$("cn").focus()},
- catedit(b){const c=S.cats.find(x=>x.id===b.dataset.id);if(!c)return;catFromLog=false;editCat=c.id;$("ct").textContent="Edit category";$("cn").value=c.name;$("cerr").textContent="";$("cdlg").showModal();$("cn").focus()},
+ catadd(){catFromLog=false;editCat=null;pickIc="";$("ci").value="";cemo();$("ct").textContent="New category";$("cn").value="";$("cerr").textContent="";$("cdlg").showModal();$("cn").focus()},
+ catedit(b){const c=S.cats.find(x=>x.id===b.dataset.id);if(!c)return;catFromLog=false;editCat=c.id;pickIc=c.icon;$("ci").value=EMO.includes(c.icon)?"":c.icon;cemo();$("ct").textContent="Edit category";$("cn").value=c.name;$("cerr").textContent="";$("cdlg").showModal();$("cn").focus()},
+ cemoji(b){pickIc=b.dataset.v;$("ci").value="";cemo()},
  cclose(){$("cdlg").close()},
- csave(){const n=$("cn").value.trim().slice(0,24);if(!n)return;if(S.cats.some(c=>c.id!==editCat&&c.name.toLowerCase()===n.toLowerCase())){$("cerr").textContent="That category already exists.";return}if(editCat){const e=S.cats.find(x=>x.id===editCat);if(e)e.name=n;editCat=null;save();$("cdlg").close();render();return}const c={id:uid(),name:n,icon:pickIcon(n)};S.cats.push(c);save();$("cdlg").close();if(catFromLog&&$("sc")){$("sc").innerHTML=catOpts();$("sc").value=c.id;lastCat=c.id}else render()},
+ csave(){const n=$("cn").value.trim().slice(0,24);if(!n)return;if(S.cats.some(c=>c.id!==editCat&&c.name.toLowerCase()===n.toLowerCase())){$("cerr").textContent="That category already exists.";return}const ic=glyph($("ci").value)||pickIc;if(editCat){const e=S.cats.find(x=>x.id===editCat);if(e){e.name=n;if(ic)e.icon=ic}editCat=null;save();$("cdlg").close();render();return}const c={id:uid(),name:n,icon:ic||pickIcon(n)};S.cats.push(c);save();$("cdlg").close();if(catFromLog&&$("sc")){$("sc").innerHTML=catOpts();$("sc").value=c.id;lastCat=c.id}else render()},
  reset(){$("rdlg").showModal()},rclose(){$("rdlg").close()},rok(){$("rdlg").close();S={cur:S.cur,theme:S.theme,cats:defCats(),daily:300,income:{},plan:{},spends:[],tasks:[],done:{},mood:{},check:{},bills:[],paid:{},goals:[]};tab="daily";save();render()}};
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="cn")A.csave()});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&&A[b.dataset.a])A[b.dataset.a](b)});
